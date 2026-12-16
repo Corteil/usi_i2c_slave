@@ -207,6 +207,16 @@ ISR(USI_OVF_vect)
 #else
 			tmp = i2c_w_mask[i2c_offset];
 #endif
+#if defined(I2C_PORT_REG)
+			if (i2c_offset == I2C_PORT_REG) {
+				/* Data port: the byte goes to the app's buffer and the
+				 * register address stays put for the next byte */
+				I2C_PORT_WRITE(USIDR);
+				i2c_update++;
+				ACK();
+				break;
+			}
+#endif
 			if (tmp) {
 				/* Only heed writeable bits */
 				i2c_reg[i2c_offset] &= ~tmp;
@@ -234,6 +244,11 @@ ISR(USI_OVF_vect)
 			} else {
 				/* Transition f */
 				sda_direction = I2C_SDA_DIR_OUT;
+#if defined(I2C_PORT_REG)
+				if (i2c_offset == I2C_PORT_REG)
+					USIDR = I2C_PORT_READ();
+				else
+#endif
 				USIDR = i2c_reg[i2c_offset++];
 			}
 			break;
